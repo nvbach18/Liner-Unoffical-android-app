@@ -148,7 +148,7 @@
     "zustand": "^5.0.16"
   },
   "devDependencies": {
-    "@capacitor/cli": "^8.7.1",
+    "@capacitor/cli": "^9.2.0",
     "@iconify-json/akar-icons": "^1.2.7",
     "@iconify-json/basil": "^1.2.4",
     "@iconify-json/ph": "^1.2.2",
