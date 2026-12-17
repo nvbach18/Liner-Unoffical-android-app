@@ -2,6 +2,7 @@ import { useCallback } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useTranslation } from "@/languages";
 import { showToast } from "@/shared/ui";
+import { platformCapabilities } from "@/shared/platform";
 import { isAudioFile, useAudioFileDrop } from "../hooks/useAudioFileDrop";
 import { useLocalImport } from "../hooks/useLocalImport";
 import LocalDropStack from "./LocalDropStack";
@@ -27,7 +28,7 @@ export default function LocalDropZone() {
 
   const { dragging, fileCount } = useAudioFileDrop(handleDrop);
 
-  if (!window.linerElectron) return null;
+  if (!platformCapabilities().fileDrop) return null;
 
   return (
     <AnimatePresence>

@@ -26,6 +26,7 @@ import EnvironmentWarning from "./EnvironmentWarning";
 import { ConnectionIssueModal } from "@/features/connectivity";
 import { HumanCheckNotice } from "@/features/human-check";
 import { useThemeCustomizationSync } from "@/features/settings";
+import { platformCapabilities } from "@/shared/platform";
 import "./globals.css";
 
 function AppIconSync() {
@@ -74,6 +75,7 @@ function DiscordSync() {
 
 export default function App() {
   useWindowDrag();
+  const capabilities = platformCapabilities();
 
   return (
     <HashRouter>
@@ -86,11 +88,11 @@ export default function App() {
       >
         <GlobalTooltip />
         <ThemeSync />
-        <AppIconSync />
+        {capabilities.windowControls && <AppIconSync />}
         <HiddenSync />
-        <TouchBarSync />
-        <OverlaySync />
-        <DiscordSync />
+        {capabilities.touchBar && <TouchBarSync />}
+        {capabilities.overlay && <OverlaySync />}
+        {capabilities.discordRpc && <DiscordSync />}
         <AppleEmojiProvider>
           <I18nProvider>
             <ToastProvider>

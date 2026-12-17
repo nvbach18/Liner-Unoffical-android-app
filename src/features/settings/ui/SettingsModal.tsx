@@ -17,7 +17,9 @@ import {
 } from "@solar-icons/react";
 import Dialog from "@/shared/ui/Dialog";
 import { DialogHeader } from "@/shared/ui";
-import { useScrollFade } from "@/shared/hooks";
+import { useMobileLayout, useScrollFade } from "@/shared/hooks";
+import { platformCapabilities } from "@/shared/platform";
+import { cn } from "@/shared/lib";
 import { useTranslation, getTranslationsForAllLocales } from "@/languages";
 import { useModalStore } from "@/features/library";
 import { useAuthStore } from "@/features/auth";
@@ -298,6 +300,8 @@ const MASCOT_CLICK_GAP_MS = 600;
 
 export default function SettingsModal() {
   const { t } = useTranslation();
+  const isMobile = useMobileLayout();
+  const capabilities = platformCapabilities();
   const open = useModalStore((state) => state.settingsOpen);
   const close = useModalStore((state) => state.closeSettings);
 
@@ -414,14 +418,33 @@ export default function SettingsModal() {
     return set;
   }, [searchQuery]);
 
-  const filteredGroups = useMemo(() => {
-    if (!matchingTabIds) return TAB_GROUPS;
+  const availableGroups = useMemo(() => {
+    const isTabEnabled = (id: TabId) => {
+      if (id === "Shortcuts") return capabilities.globalShortcuts;
+      if (id === "Overlay") return capabilities.overlay;
+      if (id === "Discord") return capabilities.discordRpc;
+      return true;
+    };
+    return TAB_GROUPS.map((group) => ({
+      ...group,
+      ids: group.ids.filter(isTabEnabled),
+    })).filter((group) => group.ids.length > 0);
+  }, [
+    capabilities.discordRpc,
+    capabilities.globalShortcuts,
+    capabilities.overlay,
+  ]);
 
-    return TAB_GROUPS.map((group) => {
-      const ids = group.ids.filter((id) => matchingTabIds.has(id));
-      return { ...group, ids };
-    }).filter((group) => group.ids.length > 0);
-  }, [matchingTabIds]);
+  const filteredGroups = useMemo(() => {
+    if (!matchingTabIds) return availableGroups;
+
+    return availableGroups
+      .map((group) => {
+        const ids = group.ids.filter((id) => matchingTabIds.has(id));
+        return { ...group, ids };
+      })
+      .filter((group) => group.ids.length > 0);
+  }, [availableGroups, matchingTabIds]);
 
   useEffect(() => {
     if (!searchQuery.trim()) return;
@@ -445,41 +468,99 @@ export default function SettingsModal() {
     style: contentFadeStyle,
   } = useScrollFade<HTMLDivElement>();
 
+  const mobileTabs = useMemo(
+    () => availableGroups.flatMap((group) => group.ids),
+    [availableGroups],
+  );
+
   return (
     <Dialog
       open={open}
       onOpenChange={(next) => (!next ? handleClose() : undefined)}
-      maxWidth={940}
-      className="p-0 h-[720px] !max-h-[90vh] !flex-row overflow-hidden !bg-bg-canvas !backdrop-blur-none !backdrop-saturate-100"
+      maxWidth={isMobile ? "100%" : 940}
+      className={
+        isMobile
+          ? "p-0 !mx-0 !h-full !max-h-full !w-full !rounded-none !flex-col overflow-hidden !bg-bg-primary !backdrop-blur-none !backdrop-saturate-100"
+          : "p-0 h-[720px] !max-h-[90vh] !flex-row overflow-hidden !bg-bg-canvas !backdrop-blur-none !backdrop-saturate-100"
+      }
     >
-      <SettingsSidebar
-        groups={filteredGroups}
-        activeTab={activeTab}
-        onSelect={selectTab}
-        labels={tabLabels}
-        icons={TAB_ICONS}
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-        onClose={handleClose}
-      />
+      {!isMobile && (
+        <SettingsSidebar
+          groups={filteredGroups}
+          activeTab={activeTab}
+          onSelect={selectTab}
+          labels={tabLabels}
+          icons={TAB_ICONS}
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+          onClose={handleClose}
+        />
+      )}
 
       {/* the sidebar sits on the black canvas, the page in its own card beside it */}
-      <div className="relative my-[8px] mr-[8px] flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-[14px] rounded-l-[8px] bg-bg-surface dark:bg-bg-elevated">
+      <div
+        className={
+          isMobile
+            ? "relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-bg-primary"
+            : "relative my-[8px] mr-[8px] flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-[14px] rounded-l-[8px] bg-bg-surface dark:bg-bg-elevated"
+        }
+        style={
+          isMobile
+            ? {
+                paddingTop: "var(--app-safe-top)",
+                paddingBottom: "var(--app-safe-bottom)",
+              }
+            : undefined
+        }
+      >
         <DialogHeader
-          className="shrink-0 px-[20px] pt-[20px] pb-[16px]"
-          title={tabLabels[activeTab]}
-          description={tabDescriptions[activeTab]}
+          className={
+            isMobile
+              ? "shrink-0 px-[16px] pt-[14px] pb-[10px]"
+              : "shrink-0 px-[20px] pt-[20px] pb-[16px]"
+          }
+          title={
+            isMobile
+              ? t("common.sidebar.settings") || "Settings"
+              : tabLabels[activeTab]
+          }
+          description={isMobile ? undefined : tabDescriptions[activeTab]}
           trailing={
             <button
               type="button"
               aria-label={t("common.close") || "Close"}
               onClick={handleClose}
-              className="-mt-[2px] -mr-[6px] inline-flex h-[30px] w-[30px] cursor-pointer items-center justify-center rounded-control border-0 bg-transparent p-0 text-text-tertiary transition-colors hover:bg-fill hover:text-text-primary"
+              className="-mt-[2px] -mr-[6px] inline-flex h-[34px] w-[34px] cursor-pointer items-center justify-center rounded-full border-0 bg-fill p-0 text-text-secondary transition-colors hover:text-text-primary"
             >
-              <CloseLine size={17} />
+              <CloseLine size={18} />
             </button>
           }
         />
+
+        {isMobile && (
+          <div className="flex shrink-0 gap-[6px] overflow-x-auto px-[16px] pb-[12px] border-b border-border-alpha-14">
+            {mobileTabs.map((tabId) => {
+              const Icon = TAB_ICONS[tabId];
+              const isActive = activeTab === tabId;
+              return (
+                <button
+                  key={tabId}
+                  type="button"
+                  onClick={() => selectTab(tabId)}
+                  className={cn(
+                    "inline-flex shrink-0 items-center gap-[6px] rounded-full border-0 px-[12px] py-[7px] text-[13px] cursor-pointer transition-colors",
+                    isActive
+                      ? "bg-fill-strong text-text-primary font-[600]"
+                      : "bg-fill text-text-secondary font-[500]",
+                  )}
+                >
+                  <Icon size={15} />
+                  <span>{tabLabels[tabId]}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         <div
           ref={attachContentFade}
@@ -487,7 +568,13 @@ export default function SettingsModal() {
           style={contentFadeStyle}
           className="min-h-0 flex-1 overflow-y-auto"
         >
-          <div className="flex min-h-full w-full flex-col px-[20px] pt-[2px] pb-[20px] font-sans">
+          <div
+            className={
+              isMobile
+                ? "flex min-h-full w-full flex-col px-[16px] pt-[14px] pb-[24px] font-sans"
+                : "flex min-h-full w-full flex-col px-[20px] pt-[2px] pb-[20px] font-sans"
+            }
+          >
             <motion.div
               key={activeTab}
               initial={{ opacity: 0, y: 6 }}

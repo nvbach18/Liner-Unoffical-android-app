@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { DiscordConnectionStatus } from "../contracts";
+import { platformCapabilities } from "@/shared/platform";
 
 const POLL_INTERVAL_MS = 4000;
 
@@ -10,6 +11,10 @@ export function useDiscordStatus() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    if (!platformCapabilities().discordRpc) {
+      setLoading(false);
+      return;
+    }
     let cancelled = false;
 
     const checkStatus = () => {

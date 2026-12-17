@@ -1,3 +1,5 @@
+import { resolveLocalMediaUrl } from "@/shared/platform";
+
 const LOCAL_TRACK_PREFIX = "local:";
 
 export function isLocalTrackId(id: string | null | undefined): boolean {
@@ -13,9 +15,9 @@ export function localFileId(trackId: string): string {
 }
 
 export function localTrackAudioUrl(trackId: string): string {
-  return `liner-local://audio/${localFileId(trackId)}`;
+  return resolveLocalMediaUrl("audio", localFileId(trackId));
 }
 
 export function localTrackCoverUrl(fileId: string): string {
-  return `liner-local://cover/${fileId}`;
+  return resolveLocalMediaUrl("cover", fileId);
 }

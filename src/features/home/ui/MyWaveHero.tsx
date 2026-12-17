@@ -248,15 +248,20 @@ function MyWaveHero() {
   return (
     <section
       aria-label={`${line1} ${line2}`}
-      className="relative flex items-center justify-between gap-[24px] px-[24px] pt-[24px] pb-[14px] select-none"
+      className="relative flex items-center justify-between gap-[16px] md:gap-[24px] px-[16px] md:px-[24px] pt-[18px] md:pt-[24px] pb-[14px] select-none"
     >
       <div className="relative z-1 flex flex-col items-start">
         <h1
           className="m-0 flex flex-col items-start"
           style={waveTitleBaseStyle}
         >
-          <span className="text-[50px] text-text-primary">{line1}</span>
-          <span className="text-[80px]" style={{ color: BRAND_ACCENT }}>
+          <span className="text-[36px] md:text-[50px] text-text-primary">
+            {line1}
+          </span>
+          <span
+            className="text-[56px] md:text-[80px]"
+            style={{ color: BRAND_ACCENT }}
+          >
             {line2}
           </span>
         </h1>
@@ -320,7 +325,7 @@ function MyWaveHero() {
         </div>
       </div>
 
-      <div className="absolute right-[24px] inset-y-0 aspect-[1.85/1] h-full max-w-[56%]">
+      <div className="absolute right-[12px] md:right-[24px] inset-y-0 aspect-[1.85/1] h-full max-w-[48%] md:max-w-[56%]">
         <button
           type="button"
           aria-label={

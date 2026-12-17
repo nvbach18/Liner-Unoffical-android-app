@@ -143,8 +143,8 @@ function LikesPlaylistCard({
   );
 }
 
-// one rhythm for the page: 24px around it and between the controls and the items
-const PAGE_HEADER_CLASS = "px-[24px] pt-[24px]";
+// one rhythm for the page: 24px on desktop, 16px on mobile
+const PAGE_HEADER_CLASS = "px-[16px] md:px-[24px] pt-[16px] md:pt-[24px]";
 
 function OnlineLibraryPage() {
   const navigate = useNavigate();
@@ -429,7 +429,7 @@ function OnlineLibraryPage() {
         </header>
 
         {/* the grid and the list end with their own 24px */}
-        <div className="px-[24px] pt-[24px]">
+        <div className="px-[16px] md:px-[24px] pt-[16px] md:pt-[24px]">
           {activeTab === "playlists" && playlistsError ? (
             <div className="mb-[16px] text-caption text-accent-secondary">
               {t("playlist.error_loading")}

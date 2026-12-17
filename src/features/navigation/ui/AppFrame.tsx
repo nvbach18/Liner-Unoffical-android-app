@@ -18,6 +18,8 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   Search3Line,
   CloseCircleFill,
+  CloseLine,
+  LeftLine,
   GridFill,
   Music2Fill,
   User2Fill,
@@ -27,7 +29,10 @@ import {
 } from "@mingcute/react";
 import Header from "./Header";
 import Sidebar from "./Sidebar";
+import MobileTopBar from "./MobileTopBar";
+import MobileBottomNav from "./MobileBottomNav";
 import { cn } from "@/shared/lib";
+import { useMobileLayout } from "@/shared/hooks";
 import { requestOpenProfile } from "@/shared/utils/openProfile";
 import WindowControlsNotch from "./WindowControlsNotch";
 import RightDrawer from "./RightDrawer";
@@ -700,6 +705,7 @@ export default function AppFrame({ children }: AppFrameProps) {
         (target.closest("[data-dialog-container]") ||
           target.closest("[data-dialog-backdrop]") ||
           target.closest("[data-dropdown-menu]") ||
+          target.closest("[data-mobile-nav]") ||
           // a toast action (e.g. Undo after removing a queue track) must not close the open drawer
           target.closest("[data-toast]"))
       ) {
@@ -957,14 +963,20 @@ export default function AppFrame({ children }: AppFrameProps) {
         (!document.documentElement.getAttribute("data-theme") &&
           window.matchMedia?.("(prefers-color-scheme: dark)")?.matches));
   const coverGlow = useEffectiveCoverGlow();
+  const isMobile = useMobileLayout();
+  const effectiveEdgeToEdge = isEdgeToEdge || isMobile;
 
   return (
     <div
       ref={appFrameRef}
-      className={`app-shell-enter relative flex flex-col h-full w-full overflow-hidden p-1.5 gap-1.5 ${
-        isFullscreenPlayer ? "bg-black" : "bg-bg-canvas"
-      } ${isEdgeToEdge ? "rounded-none" : "rounded-item"}`}
-      style={isEdgeToEdge ? undefined : { clipPath: "inset(0 round 12px)" }}
+      className={`app-shell-enter relative flex flex-col h-full w-full overflow-hidden ${
+        isMobile ? "p-0 gap-0" : "p-1.5 gap-1.5"
+      } ${isFullscreenPlayer ? "bg-black" : "bg-bg-canvas"} ${
+        effectiveEdgeToEdge ? "rounded-none" : "rounded-item"
+      }`}
+      style={
+        effectiveEdgeToEdge ? undefined : { clipPath: "inset(0 round 12px)" }
+      }
       onScroll={(e) => {
         if (e.currentTarget.scrollLeft !== 0) e.currentTarget.scrollLeft = 0;
         if (e.currentTarget.scrollTop !== 0) e.currentTarget.scrollTop = 0;
@@ -972,56 +984,74 @@ export default function AppFrame({ children }: AppFrameProps) {
     >
       <div
         className={cn(
-          "flex-1 min-h-0 flex flex-row w-full gap-1.5 overflow-hidden relative z-10",
+          "flex-1 min-h-0 flex w-full overflow-hidden relative z-10",
+          isMobile ? "flex-col gap-0" : "flex-row gap-1.5",
           fullscreenPlayerOpen && fullscreenEffectsReady && "invisible",
         )}
       >
-        <aside
-          ref={sidebarRef}
-          className="w-[56px] shrink-0 z-[45] relative flex flex-col"
-        >
-          <Sidebar
-            searchOpen={searchOpen}
-            onSearchToggle={handleSearchToggle}
-          />
-        </aside>
+        {!isMobile && (
+          <aside
+            ref={sidebarRef}
+            className="w-[56px] shrink-0 z-[45] relative flex flex-col"
+          >
+            <Sidebar
+              searchOpen={searchOpen}
+              onSearchToggle={handleSearchToggle}
+            />
+          </aside>
+        )}
 
-        <div className="flex-1 flex flex-col min-w-0 h-full relative gap-1 overflow-hidden">
-          <AnimatePresence>
-            {!isFullscreenPlayer && (
-              <motion.div
-                key="app-header-container"
-                initial={{ opacity: 1 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.22, ease: "easeOut" }}
-                className="shrink-0 z-[45]"
-              >
-                <Header
-                  searchOpen={searchOpen}
-                  onSearchToggle={handleSearchToggle}
-                />
-              </motion.div>
-            )}
-          </AnimatePresence>
+        <div
+          className={cn(
+            "flex-1 flex flex-col min-w-0 h-full relative overflow-hidden",
+            isMobile ? "gap-0 bg-bg-primary" : "gap-1",
+          )}
+        >
+          {isMobile ? (
+            !isFullscreenPlayer && <MobileTopBar />
+          ) : (
+            <AnimatePresence>
+              {!isFullscreenPlayer && (
+                <motion.div
+                  key="app-header-container"
+                  initial={{ opacity: 1 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.22, ease: "easeOut" }}
+                  className="shrink-0 z-[45]"
+                >
+                  <Header
+                    searchOpen={searchOpen}
+                    onSearchToggle={handleSearchToggle}
+                  />
+                </motion.div>
+              )}
+            </AnimatePresence>
+          )}
 
           <div className="flex-1 min-h-0 flex flex-col relative">
             {/* the queue doesn't squeeze the page: the page keeps its width and is only
               clipped on the right, the queue sits in the uncovered gap of the canvas */}
             <motion.main
               initial={false}
-              animate={{
-                clipPath: isRightDrawerOpen
-                  ? `inset(0px ${RIGHT_DRAWER_WIDTH + SHELL_EDGE_GAP}px 0px 0px round 14px)`
-                  : "inset(0px 0px 0px 0px round 14px)",
-              }}
+              animate={
+                isMobile
+                  ? undefined
+                  : {
+                      clipPath: isRightDrawerOpen
+                        ? `inset(0px ${RIGHT_DRAWER_WIDTH + SHELL_EDGE_GAP}px 0px 0px round 14px)`
+                        : "inset(0px 0px 0px 0px round 14px)",
+                    }
+              }
               transition={RIGHT_DRAWER_TRANSITION}
               className={cn(
                 // the header only sits on the right now, so pages start at the top:
                 // with their own 8px the hero lines up with the sidebar logo (16px)
                 "flex-1 min-w-0 flex flex-col relative h-full overflow-hidden bg-bg-primary [--page-inset-top:8px]",
-                "rounded-[14px]",
-                "[--page-inset-bottom:0px] [--floating-inset-bottom:0px]",
+                isMobile ? "rounded-none" : "rounded-[14px]",
+                isMobile
+                  ? "[--page-inset-bottom:16px] [--floating-inset-bottom:0px]"
+                  : "[--page-inset-bottom:0px] [--floating-inset-bottom:0px]",
               )}
             >
               {coverGlow ? <DynamicBlurBackground isDark={isDark} /> : null}
@@ -1038,7 +1068,7 @@ export default function AppFrame({ children }: AppFrameProps) {
                 </div>
               </div>
 
-              {searchOpen && (
+              {!isMobile && searchOpen && (
                 <div
                   className="absolute inset-0 pointer-events-auto z-[30]"
                   onClick={() => closeSearch()}
@@ -1046,7 +1076,7 @@ export default function AppFrame({ children }: AppFrameProps) {
               )}
             </motion.main>
 
-            {!isFullscreenPlayer && (
+            {!isFullscreenPlayer && !isMobile && (
               <AnimatePresence initial={false}>
                 {isRightDrawerOpen && (
                   <motion.aside
@@ -1071,18 +1101,74 @@ export default function AppFrame({ children }: AppFrameProps) {
               ref={miniPlayerContainerRef}
               // Above the right drawer (z-50) so the player's volume/speed/queue
               // popups, which live in this stacking context, aren't hidden by it.
-              className="relative z-[55] w-full shrink-0"
+              className={cn(
+                "relative z-[55] w-full shrink-0",
+                isMobile && "px-[8px] pb-[6px] pt-[2px]",
+              )}
             >
               <MiniPlayer
                 embedded
+                mobile={isMobile}
                 onQueueOpenChange={handleQueuePopupToggle}
                 onQueueToggle={handleQueuePopupToggleRequest}
                 onFullscreenOpen={openFullscreenPlayer}
               />
             </div>
           )}
+
+          {isMobile && !isFullscreenPlayer && (
+            <MobileBottomNav
+              searchOpen={searchOpen}
+              onSearchToggle={handleSearchToggle}
+              onCloseSearch={closeSearch}
+            />
+          )}
         </div>
       </div>
+
+      {isMobile && !isFullscreenPlayer && (
+        <AnimatePresence initial={false}>
+          {isRightDrawerOpen && (
+            <>
+              <motion.div
+                key="mobile-queue-backdrop"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.2 }}
+                onClick={() => handleQueuePopupToggle(false)}
+                className="absolute inset-0 z-[64] bg-black/45 backdrop-blur-[2px]"
+              />
+              <motion.aside
+                key="mobile-queue-sheet"
+                ref={queueDrawerRef}
+                initial={{ y: "100%" }}
+                animate={{ y: 0 }}
+                exit={{ y: "100%" }}
+                transition={RIGHT_DRAWER_TRANSITION}
+                className="pointer-events-auto absolute inset-x-0 bottom-0 z-[65] flex h-[78vh] flex-col overflow-hidden rounded-t-[20px] bg-bg-surface dark:bg-bg-elevated shadow-[0_-16px_48px_rgba(0,0,0,0.45)]"
+                style={{ paddingBottom: "var(--app-safe-bottom)" }}
+              >
+                <div className="flex shrink-0 items-center justify-between px-[16px] pt-[10px] pb-[4px]">
+                  <span className="w-[32px]" />
+                  <span className="h-[4px] w-[38px] rounded-full bg-border-tertiary/50" />
+                  <button
+                    type="button"
+                    aria-label={t("common.close") || "Close"}
+                    onClick={() => handleQueuePopupToggle(false)}
+                    className="inline-flex h-[32px] w-[32px] items-center justify-center rounded-full border-0 bg-fill text-text-secondary cursor-pointer active:scale-95"
+                  >
+                    <CloseLine size={16} />
+                  </button>
+                </div>
+                <div className="min-h-0 flex-1 overflow-hidden">
+                  <RightDrawer />
+                </div>
+              </motion.aside>
+            </>
+          )}
+        </AnimatePresence>
+      )}
 
       <AnimatePresence initial={false}>
         {fullscreenPlayerOpen ? (
@@ -1120,7 +1206,7 @@ export default function AppFrame({ children }: AppFrameProps) {
       {/* dims the whole window, header and player included; clicks pass through so
           window controls and dragging keep working, the page is guarded above */}
       <AnimatePresence>
-        {searchOpen && (
+        {!isMobile && searchOpen && (
           <motion.div
             key="search-dim"
             initial={{ opacity: 0 }}
@@ -1133,7 +1219,145 @@ export default function AppFrame({ children }: AppFrameProps) {
       </AnimatePresence>
 
       <AnimatePresence>
-        {searchOpen && (
+        {searchOpen && isMobile && (
+          <motion.div
+            key="mobile-search-overlay"
+            ref={searchPopupRef}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 12 }}
+            transition={{ duration: 0.18, ease: SEARCH_SLIDE_EASE }}
+            className="absolute inset-x-0 top-0 bottom-0 z-[55] flex flex-col bg-bg-primary"
+            style={{
+              paddingTop: "calc(10px + var(--app-safe-top))",
+              paddingBottom: "calc(58px + var(--app-safe-bottom))",
+            }}
+          >
+            <div className="flex shrink-0 items-center gap-[8px] px-[12px] pb-[10px]">
+              <button
+                type="button"
+                aria-label={t("login.btn_back") || "Back"}
+                onClick={closeSearch}
+                className="inline-flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-full border-0 bg-fill text-text-primary cursor-pointer active:scale-95"
+              >
+                <LeftLine size={20} />
+              </button>
+              <div className="flex h-[42px] flex-1 items-center gap-[10px] rounded-[12px] bg-fill px-[12px]">
+                <span className="shrink-0 size-[18px] flex items-center justify-center text-text-tertiary">
+                  {searchLoading ? (
+                    <span
+                      className="inline-block h-[16px] w-[16px] rounded-full border-[1.5px] border-text-secondary border-t-transparent animate-spin"
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <Search3Line size={18} />
+                  )}
+                </span>
+                <input
+                  ref={searchInputRef}
+                  type="text"
+                  placeholder={t("common.search")}
+                  autoFocus
+                  value={searchQuery}
+                  onChange={(event) => setSearchQuery(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") {
+                      event.preventDefault();
+                      submitSearchQuery(searchQuery);
+                      runSearchNow();
+                    }
+                  }}
+                  className="w-full flex-1 bg-transparent border-none outline-none text-text-primary text-[15px] placeholder:text-text-tertiary"
+                />
+                {searchQuery.length > 0 && (
+                  <button
+                    type="button"
+                    aria-label="Clear search"
+                    onClick={() => {
+                      setSearchQuery("");
+                      searchInputRef.current?.focus();
+                    }}
+                    className="shrink-0 text-text-tertiary border-none bg-transparent p-0 flex items-center justify-center cursor-pointer"
+                  >
+                    <CloseCircleFill size={18} />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {hasSearchQuery ? (
+              <div className="flex min-h-0 flex-1 flex-col">
+                <div className="flex shrink-0 gap-[6px] overflow-x-auto px-[12px] pb-[8px]">
+                  {filterKeys.map((key) => {
+                    const label = filterLabels[key];
+                    const isActive = activeFilter === key;
+                    let Icon = GridFill;
+                    if (key === "tracks") Icon = Music2Fill;
+                    else if (key === "artists") Icon = User2Fill;
+                    else if (key === "albums") Icon = AlbumFill;
+                    else if (key === "playlists") Icon = PlaylistFill;
+                    else if (key === "users") Icon = Group2Fill;
+
+                    return (
+                      <button
+                        key={key}
+                        type="button"
+                        onClick={() => setActiveFilter(key)}
+                        className={cn(
+                          "relative flex shrink-0 items-center gap-[6px] rounded-full border-0 px-[12px] py-[7px] text-[13px] cursor-pointer transition-colors",
+                          isActive
+                            ? "bg-fill-strong text-text-primary font-medium"
+                            : "bg-fill text-text-secondary",
+                        )}
+                      >
+                        <Icon size={14} />
+                        <span>{label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="relative min-h-0 flex-1 overflow-hidden">
+                  {isSearchEmpty ? (
+                    <div className="flex h-full flex-col items-center justify-center gap-[6px] px-[20px] text-center">
+                      <p className="m-0 text-label text-text-primary font-medium">
+                        {t("common.no_results")}
+                      </p>
+                      <p className="m-0 text-caption text-text-tertiary">
+                        {t("common.try_another_search")}
+                      </p>
+                    </div>
+                  ) : searchResults.length > 0 ? (
+                    <SearchResultsList
+                      items={searchResults}
+                      isArtistSearchFilter={isArtistSearchFilter}
+                      isPlaylistSearchFilter={isPlaylistSearchFilter}
+                      isUserSearchFilter={isUserSearchFilter}
+                      onPlayFromSearch={handlePlayFromSearch}
+                      onNavigateItem={handleNavigateItem}
+                      onScroll={updateSearchMask}
+                      scrollRef={searchScrollRef}
+                      maskStyle={searchMaskStyle}
+                      partialWarning={partialWarning}
+                    />
+                  ) : null}
+                </div>
+              </div>
+            ) : (
+              <div className="flex min-h-0 flex-1 flex-col">
+                <SearchHistoryList
+                  onSelectQuery={handleSelectHistoryQuery}
+                  onPlayTrack={handlePlayFromSearch}
+                  onNavigateItem={handleNavigateItem}
+                  onScroll={updateSearchMask}
+                  scrollRef={searchScrollRef}
+                  maskStyle={searchMaskStyle}
+                />
+              </div>
+            )}
+          </motion.div>
+        )}
+
+        {searchOpen && !isMobile && (
           <motion.div
             key="search-popup-wrapper"
             ref={searchPopupRef}
@@ -1432,7 +1656,7 @@ export default function AppFrame({ children }: AppFrameProps) {
       </AnimatePresence>
 
       <AppOverlays />
-      {isFullscreenPlayer && (
+      {isFullscreenPlayer && !isMobile && (
         <div
           data-theme="dark"
           className="dark absolute top-1.5 right-1.5 z-[80]"

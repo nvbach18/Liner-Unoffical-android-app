@@ -47,6 +47,7 @@ export interface MiniPlayerProps {
   onQueueToggle?: () => void;
   onFullscreenOpen?: () => void;
   embedded?: boolean;
+  mobile?: boolean;
 }
 
 // the eq and speed icons grow a little while their popup is open. A css transition, not a
@@ -342,6 +343,7 @@ function MiniPlayer({
   onQueueToggle,
   onFullscreenOpen,
   embedded = false,
+  mobile = false,
 }: MiniPlayerProps) {
   const player = usePlayerState();
   const { t } = useTranslation();
@@ -519,6 +521,119 @@ function MiniPlayer({
       document.removeEventListener("keydown", onDocumentKeyDown, true);
     };
   }, [eqOpen, speedOpen]);
+
+  if (mobile) {
+    const progressPct =
+      durationMs > 0
+        ? Math.min(100, Math.max(0, (player.positionMs / durationMs) * 100))
+        : 0;
+
+    return (
+      <div
+        ref={miniPlayerRootRef}
+        className="relative h-[60px] w-full select-none"
+      >
+        <div
+          className={`relative flex h-full w-full items-center gap-[10px] overflow-hidden rounded-[14px] px-[8px] border border-border-alpha-14 shadow-[0_8px_28px_rgba(0,0,0,0.28)] ${
+            hasPageBackdrop
+              ? "bg-bg-glass backdrop-blur-[40px] backdrop-saturate-150"
+              : "bg-bg-panel/95 backdrop-blur-2xl"
+          }`}
+        >
+          <button
+            type="button"
+            aria-label="Open player"
+            onClick={onFullscreenOpen}
+            className="flex min-w-0 flex-1 items-center gap-[10px] border-0 bg-transparent p-0 text-left cursor-pointer"
+          >
+            <div className="relative h-[44px] w-[44px] shrink-0 overflow-hidden rounded-[9px]">
+              <CrossfadeCover url={coverUrl} />
+            </div>
+            <div className="flex min-w-0 flex-1 flex-col">
+              <span className="truncate text-[14px] font-[500] leading-[1.25] text-text-primary">
+                {trackTitle}
+              </span>
+              <span className="mt-[2px] flex min-w-0 items-center gap-[4px] text-[12px] leading-[1.2] text-text-tertiary">
+                {player.currentTrack?.explicit && (
+                  <ExplicitBadge size="sm" className="shrink-0" />
+                )}
+                <span className="truncate">{trackArtists}</span>
+              </span>
+            </div>
+          </button>
+
+          <div className="flex shrink-0 items-center gap-[2px]">
+            {!isLocal && (
+              <button
+                type="button"
+                aria-label={isLiked ? "Unlike" : "Like"}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleLikeToggle();
+                }}
+                className={`inline-flex h-[36px] w-[36px] items-center justify-center rounded-full border-0 bg-transparent cursor-pointer active:scale-90 transition-transform ${
+                  isLiked ? "text-accent-brand-text" : "text-text-secondary"
+                }`}
+              >
+                {isLiked ? <HeartFill size={19} /> : <HeartLine size={19} />}
+              </button>
+            )}
+            <button
+              type="button"
+              aria-label={isPlaying ? "Pause" : "Play"}
+              onClick={(e) => {
+                e.stopPropagation();
+                void playerEngine.togglePlayPause();
+              }}
+              className="inline-flex h-[36px] w-[36px] items-center justify-center rounded-full border-0 bg-btn-primary-bg text-btn-primary-text cursor-pointer active:scale-90 transition-transform shadow-sm"
+            >
+              <span className="relative flex h-[16px] w-[16px] items-center justify-center">
+                <span
+                  className={`absolute inset-0 flex items-center justify-center ${
+                    isLoading ? "opacity-0" : ""
+                  } ${isPlaying ? "" : "translate-x-[0.5px]"}`}
+                >
+                  <PlayerMorphIcon
+                    icon={isPlaying ? ICON_PAUSE : ICON_PLAY}
+                    size={16}
+                  />
+                </span>
+                {isLoading && (
+                  <span
+                    className="absolute h-[15px] w-[15px] animate-spin rounded-full border-[2px] border-current border-t-transparent"
+                    aria-label="Loading playback"
+                  />
+                )}
+              </span>
+            </button>
+            <button
+              type="button"
+              aria-label="Next track"
+              onClick={(e) => {
+                e.stopPropagation();
+                void playerEngine.skipNext();
+              }}
+              className="inline-flex h-[34px] w-[34px] items-center justify-center rounded-full border-0 bg-transparent text-text-secondary cursor-pointer active:scale-90 transition-transform"
+            >
+              <SkipNext size={20} weight="Bold" />
+            </button>
+          </div>
+
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] bg-black/[0.08] dark:bg-white/[0.10]"
+          >
+            <div
+              className={`h-full transition-[width] duration-200 ${
+                isLight ? "bg-accent-brand-text" : "bg-accent-brand"
+              }`}
+              style={{ width: `${progressPct}%` }}
+            />
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div

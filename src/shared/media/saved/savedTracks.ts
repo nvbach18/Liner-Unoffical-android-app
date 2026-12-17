@@ -3,6 +3,7 @@ import type {
   SavedTrackRecord,
 } from "../../../../electron/saved-tracks/types";
 import type { Track } from "@/shared/types";
+import { resolveLocalMediaUrl } from "@/shared/platform";
 
 export type {
   SavedLibraryUsage,
@@ -29,11 +30,11 @@ export function isSavedTrack(trackId: string | null | undefined): boolean {
 }
 
 export function savedAudioUrl(record: SavedTrackRecord): string {
-  return `liner-local://saved-audio/${record.key}`;
+  return resolveLocalMediaUrl("saved-audio", record.key, record.audioFile);
 }
 
 export function savedCoverUrl(record: SavedTrackRecord): string {
-  return `liner-local://saved-cover/${record.key}`;
+  return resolveLocalMediaUrl("saved-cover", record.key, record.coverFile);
 }
 
 export function trackToSavedMeta(track: Track): SavedTrackMeta {

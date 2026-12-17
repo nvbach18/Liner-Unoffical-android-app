@@ -9,6 +9,8 @@ import pkg from "./package.json" with { type: "json" };
 import { contentSecurityPolicyPlugin } from "./vite.csp.ts";
 
 export default defineConfig(({ command, mode }) => {
+  const isCapacitor =
+    mode === "capacitor" || process.env.CAPACITOR_BUILD === "1";
   const channel =
     process.env.LINER_CHANNEL ??
     loadEnv(mode, process.cwd(), ["LINER_CHANNEL"]).LINER_CHANNEL ??
@@ -29,43 +31,48 @@ export default defineConfig(({ command, mode }) => {
       tailwindcss(),
       icons({ compiler: "jsx", jsx: "react" }),
       contentSecurityPolicyPlugin(),
-      electron({
-        main: {
-          entry: "electron/main.ts",
-          onstart({ startup }) {
-            const launch = async () => {
-              await startup();
-              const app = (process as unknown as { electronApp?: ChildProcess })
-                .electronApp;
-              if (!app) return;
-              app.removeAllListeners("exit");
-              app.on("exit", (code: number | null) => {
-                if (code === 75) void launch();
-                else process.exit(code ?? 0);
-              });
-            };
-            void launch();
-          },
-          vite: {
-            define: {
-              __LINER_CHANNEL__: JSON.stringify(channel),
-            },
-          },
-        },
-        preload: {
-          input: "electron/preload.ts",
-          vite: {
-            build: {
-              rollupOptions: {
-                output: {
-                  format: "cjs",
-                  entryFileNames: "preload.cjs",
+      ...(!isCapacitor
+        ? [
+            electron({
+              main: {
+                entry: "electron/main.ts",
+                onstart({ startup }) {
+                  const launch = async () => {
+                    await startup();
+                    const app = (
+                      process as unknown as { electronApp?: ChildProcess }
+                    ).electronApp;
+                    if (!app) return;
+                    app.removeAllListeners("exit");
+                    app.on("exit", (code: number | null) => {
+                      if (code === 75) void launch();
+                      else process.exit(code ?? 0);
+                    });
+                  };
+                  void launch();
+                },
+                vite: {
+                  define: {
+                    __LINER_CHANNEL__: JSON.stringify(channel),
+                  },
                 },
               },
-            },
-          },
-        },
-      }),
+              preload: {
+                input: "electron/preload.ts",
+                vite: {
+                  build: {
+                    rollupOptions: {
+                      output: {
+                        format: "cjs",
+                        entryFileNames: "preload.cjs",
+                      },
+                    },
+                  },
+                },
+              },
+            }),
+          ]
+        : []),
     ],
     clearScreen: false,
     resolve: {

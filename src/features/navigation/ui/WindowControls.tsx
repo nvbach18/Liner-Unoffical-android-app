@@ -2,6 +2,7 @@ import { motion } from "framer-motion";
 import { useTranslation } from "@/languages";
 import { cn } from "@/shared/lib";
 import { ISLAND_SURFACE, useWindowAnimationStore } from "@/shared/ui";
+import { platformCapabilities } from "@/shared/platform";
 import { useWindowState } from "../hooks/useWindowState";
 import { CloseIcon, MaximizeIcon, MinimizeIcon } from "./WindowControlIcons";
 
@@ -84,7 +85,7 @@ export default function WindowControls({
     useWindowAnimationStore.getState().triggerClose();
   };
 
-  if (usesNativeControls) return null;
+  if (usesNativeControls || !platformCapabilities().windowControls) return null;
 
   const onDarkGlass = isFullscreen || !bare;
 

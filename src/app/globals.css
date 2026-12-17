@@ -90,6 +90,20 @@
   --radius-lg: 10px;
   --radius-2xl: 14px;
   --radius-3xl: 16px;
+
+  --app-safe-top: max(var(--safe-area-top, 0px), env(safe-area-inset-top, 0px));
+  --app-safe-bottom: max(
+    var(--safe-area-bottom, 0px),
+    env(safe-area-inset-bottom, 0px)
+  );
+  --app-safe-left: max(
+    var(--safe-area-left, 0px),
+    env(safe-area-inset-left, 0px)
+  );
+  --app-safe-right: max(
+    var(--safe-area-right, 0px),
+    env(safe-area-inset-right, 0px)
+  );
 }
 
 :root[data-theme="light"],
@@ -304,6 +318,8 @@ body {
   margin: 0;
   padding: 0;
   height: 100%;
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   /* geometricPrecision: subpixel glyph positioning and no hinting in Chromium,
@@ -622,6 +638,12 @@ button.apple-glass-action:hover,
 
 body[data-edge-to-edge="true"] {
   padding: 0 !important;
+}
+
+@media (max-width: 767px) {
+  body {
+    padding: 0 !important;
+  }
 }
 
 html[data-hover-reset] [data-window-controls] button:hover {
